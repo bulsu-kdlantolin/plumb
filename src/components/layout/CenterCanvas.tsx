@@ -1,10 +1,10 @@
 ﻿import { TextInput, TextArea } from '../ui/TextInput'
 import { Button } from '../ui/Button'
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ReactFlow, Background, Controls, MarkerType, type Connection, type Edge, type EdgeChangeset, type NodeChangeset } from '@xyflow/react'
+import { ReactFlow, Background, Controls, MarkerType, type Connection, type Edge, type EdgeChangeset, type NodeChangeset, type ReactFlowInstance } from '@xyflow/react'
 import dagre from 'dagre'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowLineDown, Database, GridFour, Graph, Palette, Rows } from '@phosphor-icons/react'
+import { ArrowLineDown, ArrowsOutSimple, Database, GridFour, Graph, Palette, Plus, Rows } from '@phosphor-icons/react'
 import { DesignPreviewCard } from '../canvas/DesignPreviewCard'
 import { EntityNode, type EntityNodeData, type EntityNodeType } from '../canvas/EntityNode'
 import { ServiceNode, type ServiceNodeData, type ServiceNodeType } from '../canvas/ServiceNode'
@@ -37,12 +37,12 @@ interface CenterCanvasProps {
   onViewChange: (view: View) => void
 }
 
-function getErdNodes(entities: ProjectSpec['data']['entities']): CanvasNode[] {
+function getErdNodes(entities: ProjectSpec['data']['entities'], onAddField?: (entityId: string) => void): CanvasNode[] {
   return entities.map((entity) => ({
     id: entity.id,
     type: 'entity',
     position: entity.position,
-    data: { label: entity.name, rlsPolicy: entity.rlsPolicy, indexes: entity.indexes, fields: entity.fields },
+    data: { label: entity.name, rlsPolicy: entity.rlsPolicy, indexes: entity.indexes, fields: entity.fields, onAddField: () => onAddField?.(entity.id) },
   }))
 }
 
@@ -93,13 +93,13 @@ function getTopology(stack: ProjectSpec['stack'], webhooks: ProjectSpec['apis'][
 function layoutNodes(nodes: CanvasNode[], edges: CanvasEdge[], direction: 'LR' | 'TB'): CanvasNode[] {
   const graph = new dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}))
   graph.setGraph({ rankdir: direction, nodesep: 65, ranksep: 120, marginx: 36, marginy: 36 })
-  nodes.forEach((node) => graph.setNode(node.id, { width: node.type === 'entity' ? 300 : 260, height: node.type === 'entity' ? 80 + ((node.data as EntityNodeData).fields.length * 29) : 104 }))
+  nodes.forEach((node) => graph.setNode(node.id, { width: node.type === 'entity' ? 260 : 260, height: node.type === 'entity' ? 74 + ((node.data as EntityNodeData).fields.length * 29) : 104 }))
   edges.forEach((edge) => graph.setEdge(edge.source, edge.target))
   dagre.layout(graph)
   return nodes.map((node) => {
     const point = graph.node(node.id)
-    const width = node.type === 'entity' ? 300 : 260
-    const height = node.type === 'entity' ? 80 + ((node.data as EntityNodeData).fields.length * 29) : 104
+    const width = 260
+    const height = node.type === 'entity' ? 74 + ((node.data as EntityNodeData).fields.length * 29) : 104
     return { ...node, position: { x: point.x - width / 2, y: point.y - height / 2 } }
   })
 }
@@ -109,7 +109,13 @@ export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProjec
   const [localEdges, setLocalEdges] = useState<{ view: View; edges: CanvasEdge[] } | null>(null)
   const reduceMotion = useReducedMotion()
   const tabRefs = useRef<Partial<Record<View, HTMLButtonElement | null>>>({})
-  const baseErdNodes = useMemo(() => getErdNodes(project.data.entities), [project.data.entities])
+  const flowInstance = useRef<ReactFlowInstance<CanvasNode, CanvasEdge> | null>(null)
+  const viewports = useRef<Partial<Record<View, { x: number; y: number; zoom: number }>>>({})
+  const addField = useCallback((entityId: string) => {
+    const next = project.data.entities.map((entity) => entity.id === entityId ? { ...entity, fields: [...entity.fields, { id: crypto.randomUUID(), name: `new_field_${entity.fields.length + 1}`, type: 'text', isPrimary: false, isNullable: true }] } : entity)
+    onUpdateProject({ ...project, data: { ...project.data, entities: next } })
+  }, [onUpdateProject, project])
+  const baseErdNodes = useMemo(() => getErdNodes(project.data.entities, addField), [addField, project.data.entities])
   const baseErdEdges = useMemo(() => getErdEdges(project.data.entities), [project.data.entities])
   const topology = useMemo(() => getTopology(project.stack, project.apis.webhooks), [project.stack, project.apis.webhooks])
   const nodes = view === 'erd' ? baseErdNodes : topology.nodes
@@ -153,6 +159,12 @@ export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProjec
       onUpdateProject({ ...project, data: { ...project.data, entities: project.data.entities.map((entity) => ({ ...entity, position: positions.get(entity.id) ?? entity.position })) } })
     } else setLocalNodes({ view, nodes: laidOut })
     setLocalEdges({ view, edges })
+  }
+
+  const addTable = () => {
+    const number = project.data.entities.length + 1
+    const entity = { id: crypto.randomUUID(), name: `new_table_${number}`, position: { x: 120 + ((number - 1) % 3) * 280, y: 120 + Math.floor((number - 1) / 3) * 220 }, rlsPolicy: '', indexes: [], fields: [{ id: crypto.randomUUID(), name: 'id', type: 'uuid', isPrimary: true, isNullable: false }] }
+    onUpdateProject({ ...project, data: { ...project.data, entities: [...project.data.entities, entity] } })
   }
 
   const changeView = (next: View) => { onViewChange(next); setLocalNodes(null); setLocalEdges(null) }
@@ -203,12 +215,16 @@ export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProjec
         nodesDraggable
         nodesConnectable={view === 'erd'}
         elementsSelectable
-        fitView
+        fitView={viewports.current[view] === undefined}
         fitViewOptions={{ padding: 0.08 }}
+        defaultViewport={viewports.current[view]}
+        onMoveEnd={(_, viewport) => { viewports.current[view] = viewport }}
         minZoom={0.25}
         maxZoom={2}
+        onInit={(instance) => { flowInstance.current = instance }}
       ><Background gap={16} size={1} color="var(--border-strong)" /><Controls showInteractive={false} /></ReactFlow>}
     </div>
+    {view !== 'preview' && <div className="canvas-bottom-toolbar"><Button className="flow-action" onClick={addTable}><Plus size={13} /> Add table</Button><Button className="flow-action" onClick={autoLayout}><GridFour size={13} /> Auto-layout</Button><Button className="flow-action" onClick={() => flowInstance.current?.fitView({ padding: 0.12, duration: 140 })}><ArrowsOutSimple size={13} /> Fit view</Button></div>}
   </main>
 }
 

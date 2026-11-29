@@ -6,7 +6,7 @@ import { CenterCanvas } from '../components/layout/CenterCanvas'
 import { LeftRail } from '../components/layout/LeftRail'
 import { ProjectStart } from '../components/layout/ProjectStart'
 import { RightCompiler } from '../components/layout/RightCompiler'
-import { TopBar } from '../components/layout/TopBar'
+import { TopBar, type LayoutMode } from '../components/layout/TopBar'
 import { useSpecStore } from '../store/useSpecStore'
 import { Loading } from 'loading-dev'
 import { compileProject, projectSlug } from '../core/compiler/compileProject'
@@ -31,16 +31,16 @@ export default function App() {
   const deleteProject = useSpecStore((state) => state.deleteProject)
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
   const [exporting, setExporting] = useState(false)
-  const [compilerOpen, setCompilerOpen] = useState(false)
+  const [compilerOpen, setCompilerOpen] = useState(true)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [canvasMode, setCanvasMode] = useState<'plan' | 'canvas'>('plan')
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('split')
   const [canvasView, setCanvasView] = useState<'erd' | 'topology' | 'preview'>('erd')
   const files = useMemo(() => project ? compileProject(project) : null, [project])
   const diagnostics = useMemo(() => project ? runSlopLinter(project) : null, [project])
-  const selectStep = (step: number) => { setActiveStep(step); setCanvasMode('plan') }
-  const resetCanvas = () => { setCanvasMode('plan'); setCanvasView('erd') }
+  const selectStep = (step: number) => { setActiveStep(step) }
+  const resetCanvas = () => { setLayoutMode('split'); setCanvasView('erd'); setCompilerOpen(true) }
   const openProject = (id: string) => { resetCanvas(); void selectProject(id) }
-  const createPlan = (name: string, idea: string, example?: boolean) => { resetCanvas(); void createProject(name, idea, example) }
+  const createPlan = (name: string, idea: string, template?: 'blank' | 'full-stack' | 'local-first' | 'ai-agent-api' | 'pulseboard') => { resetCanvas(); void createProject(name, idea, template) }
 
   useEffect(() => { void hydrate() }, [hydrate])
   useEffect(() => {
@@ -86,13 +86,13 @@ export default function App() {
   }
 
   return <MotionConfig reducedMotion="user"><div className="workbench">
-    <TopBar projectName={project?.name ?? 'Start a plan'} projects={projects} activeProjectId={project?.id ?? null} onSelectProject={openProject} alignmentScore={diagnostics?.alignmentScore ?? null} theme={theme} onToggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onExport={() => void exportBundle()} onShowShortcuts={() => setCommandOpen(true)} exporting={exporting} exportAvailable={hydrated && Boolean(project)} saveStatus={saveStatus} onProjects={() => void selectProject(null)} onToggleCompiler={() => { if (!compilerOpen) setCompilerTab('AI_HANDOFF.md'); setCompilerOpen((open) => !open) }} compilerOpen={compilerOpen} onCopyHandoff={() => void copyHandoff()} />
-    {!hydrated ? <div className="loading-state" role="status" aria-live="polite"><Loading size={24} color="var(--accent-primary)" /><span>Opening local plans</span></div> : !project ? <ProjectStart projects={projects} onCreate={createPlan} onOpen={openProject} onRename={(id, name) => void renameProject(id, name)} onDuplicate={(id) => { resetCanvas(); void duplicateProject(id) }} onDelete={(id) => void deleteProject(id)} /> : <div className={`shell${compilerOpen ? ' compiler-visible' : ' compiler-hidden'}`}>
-      <LeftRail activeStep={activeStep} onSelectStep={selectStep} project={project} saveStatus={saveStatus} />
-      <CenterCanvas project={project} activeStep={activeStep} onSelectStep={selectStep} onUpdateProject={(next) => updateProject(() => next)} mode={canvasMode} view={canvasView} onModeChange={setCanvasMode} onViewChange={setCanvasView} />
-      {compilerOpen && files && diagnostics && <RightCompiler project={project} files={files} diagnostics={diagnostics} activeFile={compilerTab} theme={theme} onSelectFile={setCompilerTab} onFix={selectStep} />}
+    <TopBar projectName={project?.name ?? 'Start a plan'} projects={projects} activeProjectId={project?.id ?? null} onSelectProject={openProject} alignmentScore={diagnostics?.alignmentScore ?? null} theme={theme} onToggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onExport={() => void exportBundle()} onShowShortcuts={() => setCommandOpen(true)} exporting={exporting} exportAvailable={hydrated && Boolean(project)} saveStatus={saveStatus} onProjects={() => { resetCanvas(); void selectProject(null) }} onToggleCompiler={() => { if (layoutMode === 'canvas') setLayoutMode('split'); if (!compilerOpen) setCompilerTab('AI_HANDOFF.md'); setCompilerOpen((open) => !open) }} compilerOpen={compilerOpen} onCopyHandoff={() => void copyHandoff()} layoutMode={layoutMode} onLayoutModeChange={setLayoutMode} onOpenLinter={() => { setLayoutMode('split'); setCompilerOpen(true) }} />
+    {!hydrated ? <div className="loading-state" role="status" aria-live="polite"><Loading size={24} color="var(--accent-primary)" /><span>Opening local plans</span></div> : !project ? <ProjectStart projects={projects} onCreate={createPlan} onOpen={openProject} onRename={(id, name) => void renameProject(id, name)} onDuplicate={(id) => { resetCanvas(); void duplicateProject(id) }} onDelete={(id) => void deleteProject(id)} /> : <div className={`shell layout-${layoutMode} ${compilerOpen ? 'compiler-visible' : 'compiler-hidden'}`}>
+      {layoutMode === 'split' && <LeftRail activeStep={activeStep} onSelectStep={selectStep} project={project} saveStatus={saveStatus} onUpdateProject={(next) => updateProject(() => next)} />}
+      <CenterCanvas project={project} activeStep={activeStep} onSelectStep={selectStep} onUpdateProject={(next) => updateProject(() => next)} mode={layoutMode === 'spec' ? 'plan' : 'canvas'} view={canvasView} onModeChange={(mode) => setLayoutMode(mode === 'plan' ? 'spec' : 'split')} onViewChange={setCanvasView} />
+      {compilerOpen && layoutMode !== 'canvas' && files && diagnostics && <RightCompiler project={project} files={files} diagnostics={diagnostics} activeFile={compilerTab} theme={theme} onSelectFile={setCompilerTab} onFix={(step) => { setActiveStep(step); setLayoutMode('spec') }} />}
     </div>}
-    <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} onStep={selectStep} onCanvas={(view) => { setCanvasView(view); setActiveStep(2); setCanvasMode('canvas') }} onOutput={() => { if (!compilerOpen) setCompilerTab('AI_HANDOFF.md'); setCompilerOpen((open) => !open) }} onTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onProjects={() => void selectProject(null)} onCopy={() => void copyHandoff()} onExport={() => void exportBundle()} projectAvailable={Boolean(project)} />
+    <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} onStep={(step) => { selectStep(step); setLayoutMode('spec') }} onCanvas={(view) => { setCanvasView(view); setActiveStep(2); setLayoutMode('split') }} onOutput={() => { if (layoutMode === 'canvas') setLayoutMode('split'); if (!compilerOpen) setCompilerTab('AI_HANDOFF.md'); setCompilerOpen((open) => !open) }} onTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} onProjects={() => { resetCanvas(); void selectProject(null) }} onCopy={() => void copyHandoff()} onExport={() => void exportBundle()} projectAvailable={Boolean(project)} />
     <Toaster theme={theme} position="bottom-right" toastOptions={{ classNames: { toast: 'plumb-toast', title: 'plumb-toast-title', description: 'plumb-toast-description' } }} />
     <span className="sr-only" aria-live="polite">{exporting ? 'Exporting context bundle' : ''}</span>
   </div></MotionConfig>

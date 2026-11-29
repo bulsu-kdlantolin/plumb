@@ -95,9 +95,9 @@ export const PULSEBOARD_EXAMPLE: ProjectSpec = {
   },
   designTokens: {
     presetId: 'carbon-drafting-slate', themePolarity: 'dark',
-    colors: { canvas: '#0A0808', panel: '#110D0D', surface: '#181212', elevated: '#221919', primary: '#F0EAE6', secondary: '#A89B96', accent: '#CD412B', blueprint: '#4B83A6' },
-    typography: { heading: 'Space Grotesk', body: 'Plus Jakarta Sans', mono: 'JetBrains Mono', scale: ['10px', '12px', '14px', '18px', '28px'] },
-    geometry: { borderRadius: [0, 2], borderWidth: 1, gridSize: 16 },
+    colors: { canvas: '#0D1114', panel: '#13191D', surface: '#1A2227', elevated: '#242E34', primary: '#EEF4F2', secondary: '#BCC9C8', accent: '#22C55E', blueprint: '#5B9DB4' },
+    typography: { heading: 'JetBrains Mono', body: 'IBM Plex Sans', mono: 'JetBrains Mono', scale: ['10px', '12px', '14px', '18px', '28px'] },
+    geometry: { borderRadius: [4, 8], borderWidth: 1, gridSize: 16 },
     bannedPatterns: ['purple gradients', 'ambient blur blobs', 'floating shadow cards', 'spring animations'],
   },
   uiStateMachines: [
@@ -123,7 +123,7 @@ interface SpecStore {
   activeStep: number
   compilerTab: CompiledFileName
   hydrate: () => Promise<void>
-  createProject: (name: string, description: string, fromExample?: boolean) => Promise<void>
+  createProject: (name: string, description: string, template?: 'blank' | 'full-stack' | 'local-first' | 'ai-agent-api' | 'pulseboard') => Promise<void>
   selectProject: (id: string | null) => Promise<void>
   renameProject: (id: string, name: string) => Promise<void>
   duplicateProject: (id: string) => Promise<void>
@@ -156,13 +156,13 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
       set({ hydrated: true, saveStatus: 'offline' })
     }
   },
-  createProject: async (name, description, fromExample = false) => {
+  createProject: async (name, description, template = 'blank') => {
     const id = crypto.randomUUID()
     let legacyExample
-    if (fromExample) {
+    if (template !== 'blank') {
       try { legacyExample = await plumbDb.projects.get(PULSEBOARD_EXAMPLE.id) } catch { legacyExample = undefined }
     }
-    const source = fromExample ? legacyExample?.spec ?? PULSEBOARD_EXAMPLE : null
+    const source = template !== 'blank' ? legacyExample?.spec ?? PULSEBOARD_EXAMPLE : null
     const empty = source ? structuredClone(source) : {
       ...structuredClone(PULSEBOARD_EXAMPLE),
       scope: { elevatorPitch: '', targetUser: '', coreLoopSteps: [], roles: [], routes: [], nonGoals: [] },
@@ -172,6 +172,15 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
       uiStateMachines: [], securityRules: [], buildPlaybook: [], resources: [],
     }
     const project = { ...empty, id, name: name.trim(), description: description.trim(), scope: { ...empty.scope, elevatorPitch: description.trim() }, updatedAt: new Date().toISOString() }
+    if (template !== 'blank' && template !== 'pulseboard') {
+      const stack = template === 'full-stack'
+        ? { architecturePattern: 'Full-stack modular monolith', frontend: 'Next.js 15 + React 19', backend: 'Next.js Server Actions + API routes', database: 'PostgreSQL + Drizzle ORM', authStrategy: 'Auth.js with database sessions', stateManagement: 'Server Components + Zustand for client state' }
+        : template === 'local-first'
+          ? { architecturePattern: 'Local-first progressive sync', frontend: 'React 19 + Vite', backend: 'Optional sync API', database: 'Dexie.js IndexedDB with PostgreSQL sync', authStrategy: 'Passkeys with device-local identity', stateManagement: 'Zustand + Dexie live queries' }
+          : { architecturePattern: 'Agent service with isolated API', frontend: 'React 19 + Vite operator console', backend: 'FastAPI + background workers', database: 'PostgreSQL + pgvector', authStrategy: 'OAuth 2.1 + scoped API keys', stateManagement: 'TanStack Query + Zustand' }
+      Object.assign(project.stack, stack)
+      project.scope = { ...project.scope, elevatorPitch: description.trim() || project.scope.elevatorPitch }
+    }
     const nextProjects = [...get().projects, project]
     set({ project, projects: nextProjects, activeStep: 0, saveStatus: 'saving' })
     try {

@@ -1,11 +1,13 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import { Key, LinkSimple } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 
 export interface EntityNodeData extends Record<string, unknown> {
   label: string
   rlsPolicy: string
   indexes: string[]
   fields: { id: string; name: string; type: string; isPrimary: boolean; references?: { entity: string; field: string } }[]
+  onAddField?: () => void
 }
 
 export type EntityNodeType = Node<EntityNodeData, 'entity'>
@@ -13,7 +15,7 @@ export type EntityNodeType = Node<EntityNodeData, 'entity'>
 export function EntityNode({ data, selected }: NodeProps<EntityNodeType>) {
   return <div className={`erd-node${selected ? ' is-selected' : ''}`}>
     <div className="erd-node-top" />
-    <header className="erd-node-head"><span className="erd-node-name">{data.label}</span><span className="erd-node-tag">Table</span></header>
+    <header className="erd-node-head"><span className="erd-node-name">{data.label}</span><button type="button" className="erd-add-field" onClick={(event) => { event.stopPropagation(); data.onAddField?.() }} aria-label={`Add field to ${data.label}`} title="Add field"><Plus size={13} /></button></header>
     <div className="erd-node-fields">
       {data.fields.map((field) => <div className="erd-node-field" key={field.id}>
         <Handle id={`${field.id}-target`} type="target" position={Position.Left} className="erd-handle" />
