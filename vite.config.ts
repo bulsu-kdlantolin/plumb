@@ -30,7 +30,6 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: 'xyflow', test: /node_modules[\\/]@xyflow[\\/]/, priority: 20 },
             { name: 'shiki', test: /node_modules[\\/](@shikijs|shiki)[\\/]/, priority: 20 },
             { name: 'vendor', test: /node_modules[\\/]/, priority: 10, minSize: 20_000, maxSize: 400_000 },
           ],

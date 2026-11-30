@@ -1,18 +1,14 @@
-﻿import { TextInput, TextArea } from '../ui/TextInput'
 import { Button } from '../ui/Button'
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ReactFlow, Background, Controls, MarkerType, type Connection, type Edge, type EdgeChangeset, type NodeChangeset, type ReactFlowInstance } from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
 import dagre from 'dagre'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { ArrowLineDown, ArrowsOutSimple, Database, GridFour, Graph, Palette, Plus, Rows } from '@phosphor-icons/react'
 import { DesignPreviewCard } from '../canvas/DesignPreviewCard'
 import { EntityNode, type EntityNodeData, type EntityNodeType } from '../canvas/EntityNode'
 import { ServiceNode, type ServiceNodeData, type ServiceNodeType } from '../canvas/ServiceNode'
 import type { EntityFieldSpec, ProjectSpec } from '../../types/spec.types'
-import { Step1ScopeForm } from '../pipeline/Step1ScopeForm'
-import { Step2StackForm } from '../pipeline/Step2StackForm'
-import { Step3DataApiForm } from '../pipeline/Step3DataApiForm'
-import { Step4DesignForm } from '../pipeline/Step4DesignForm'
 import { ClickSpark } from '../ui/ClickSpark'
 
 type View = 'erd' | 'topology' | 'preview'
@@ -31,7 +27,6 @@ interface CenterCanvasProps {
   activeStep: number
   onSelectStep: (step: number) => void
   onUpdateProject: (project: ProjectSpec) => void
-  mode: 'plan' | 'canvas'
   view: View
   onModeChange: (mode: 'plan' | 'canvas') => void
   onViewChange: (view: View) => void
@@ -104,7 +99,7 @@ function layoutNodes(nodes: CanvasNode[], edges: CanvasEdge[], direction: 'LR' |
   })
 }
 
-export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProject, mode, view, onModeChange, onViewChange }: CenterCanvasProps) {
+export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProject, view, onModeChange, onViewChange }: CenterCanvasProps) {
   const [localNodes, setLocalNodes] = useState<{ view: View; nodes: CanvasNode[] } | null>(null)
   const [localEdges, setLocalEdges] = useState<{ view: View; edges: CanvasEdge[] } | null>(null)
   const reduceMotion = useReducedMotion()
@@ -184,11 +179,6 @@ export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProjec
   const activeTabId = `canvas-tab-${view}`
   const currentLabel = ['SCOPE', 'STACK', 'DATA', 'UI'][activeStep] ?? 'DATA'
 
-  if (mode === 'plan') return <main className="center-canvas plan-canvas">
-    <div className="plan-toolbar"><div><span className="micro-label">Phase 0{activeStep + 1} of 04</span><strong>{['Product definition', 'Technology choices', 'System architecture', 'Experience & delivery'][activeStep]}</strong></div><Button type="button" className="flow-action" onClick={() => onModeChange('canvas')}>Open canvas</Button></div>
-    <div className="plan-editor-scroll"><AnimatePresence mode="wait" initial={false}><motion.div key={activeStep} initial={{ opacity: 0, x: reduceMotion ? 0 : 5 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: reduceMotion ? 0 : -3 }} transition={{ duration: 0.14, ease: [0.25, 0.46, 0.45, 0.94] }}>{activeStep === 0 && <Step1ScopeForm project={project} onChange={onUpdateProject} />}{activeStep === 1 && <Step2StackForm project={project} onChange={onUpdateProject} />}{activeStep === 2 && <Step3DataApiForm project={project} onChange={onUpdateProject} />}{activeStep === 3 && <><Step4DesignForm project={project} onChange={onUpdateProject} /><ResourceLinks project={project} onChange={onUpdateProject} /></>}</motion.div></AnimatePresence></div>
-  </main>
-
   return <main className="center-canvas">
     <div className="canvas-toolbar canvas-toolbar-views">
       <div className="canvas-context"><Button type="button" className="canvas-view-tab" onClick={() => onModeChange('plan')}>Back to plan</Button><span>[0{activeStep + 1} // {currentLabel}]</span><span>/</span><strong>{view === 'erd' ? 'Relational schema' : view === 'topology' ? 'System topology' : 'Token verification'}</strong></div>
@@ -226,10 +216,5 @@ export function CenterCanvas({ project, activeStep, onSelectStep, onUpdateProjec
     </div>
     {view !== 'preview' && <div className="canvas-bottom-toolbar"><Button className="flow-action" onClick={addTable}><Plus size={13} /> Add table</Button><Button className="flow-action" onClick={autoLayout}><GridFour size={13} /> Auto-layout</Button><Button className="flow-action" onClick={() => flowInstance.current?.fitView({ padding: 0.12, duration: 140 })}><ArrowsOutSimple size={13} /> Fit view</Button></div>}
   </main>
-}
-
-function ResourceLinks({ project, onChange }: { project: ProjectSpec; onChange: (project: ProjectSpec) => void }) {
-  const resources = project.resources ?? []
-  return <section className="step-editor editor-section"><div className="editor-title">Project resources<span>Links and notes</span></div><p className="editor-empty">Keep useful documentation, repositories, and references beside the plan. Links and notes are included in the handoff bundle.</p>{resources.map((item) => <div className="editor-block" key={item.id}><label className="editor-field"><span>Label</span><TextInput value={item.label} onChange={(event) => onChange({ ...project, resources: resources.map((resource) => resource.id === item.id ? { ...resource, label: event.target.value } : resource) })} /></label><label className="editor-field"><span>URL</span><TextInput type="url" value={item.url} onChange={(event) => onChange({ ...project, resources: resources.map((resource) => resource.id === item.id ? { ...resource, url: event.target.value } : resource) })} /></label><label className="editor-field"><span>Notes</span><TextArea value={item.notes} rows={2} onChange={(event) => onChange({ ...project, resources: resources.map((resource) => resource.id === item.id ? { ...resource, notes: event.target.value } : resource) })} /></label><Button className="editor-add" onClick={() => onChange({ ...project, resources: resources.filter((resource) => resource.id !== item.id) })}>Remove link</Button></div>)}<Button className="editor-add" onClick={() => onChange({ ...project, resources: [...resources, { id: crypto.randomUUID(), label: '', url: '', notes: '' }] })}>+ Add resource</Button></section>
 }
 

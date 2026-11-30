@@ -2,7 +2,7 @@ interface PlumbLogoProps {
   size?: number
 }
 
-/** A plumb line aligned to a drafting grid, drawn as a small theme-aware mark. */
+/** The Axis mark: a measured line held between a drafting bar and a plumb bob. */
 export function PlumbLogo({ size = 26 }: PlumbLogoProps) {
   return (
     <svg
@@ -10,18 +10,12 @@ export function PlumbLogo({ size = 26 }: PlumbLogoProps) {
       className="plumb-logo"
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 28 28"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
     >
-      <path d="M6 6h20M16 6v14" />
-      <path d="M11 11h10" opacity="0.65" />
-      <path d="m12.5 20 3.5 6 3.5-6" />
-      <circle cx="16" cy="6" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="16" cy="26" r="1" fill="currentColor" stroke="none" />
+      <rect width="28" height="28" rx="7" fill="var(--accent-primary)" />
+      <path d="M14 5v11m-7-7h14m-7 7-4 5h8z" fill="none" stroke="var(--text-on-accent)" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="14" cy="22" r="1.2" fill="var(--text-on-accent)" />
     </svg>
   )
 }

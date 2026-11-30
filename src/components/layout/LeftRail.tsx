@@ -7,8 +7,8 @@ import { Step2StackForm } from '../pipeline/Step2StackForm'
 import { Step3DataApiForm } from '../pipeline/Step3DataApiForm'
 import { Step4DesignForm } from '../pipeline/Step4DesignForm'
 
-const steps = ['Product', 'Technology', 'System', 'Experience & delivery']
-const layers = ['Scope, roles & routes', 'Architecture, stack, folder & env', 'Data, storage, APIs, jobs & security', 'UI states, design tokens & playbook']
+const steps = ['Product', 'Stack', 'Data & API', 'Design & handoff']
+const layers = ['Scope, roles & routes', 'Architecture, folder & environment', 'Data, storage, APIs, jobs & security', 'UI states, design tokens & playbook']
 interface LeftRailProps { activeStep: number; onSelectStep: (step: number) => void; project: ProjectSpec; saveStatus: 'loading' | 'saving' | 'saved' | 'offline'; onUpdateProject: (project: ProjectSpec) => void }
 export function LeftRail({ activeStep, onSelectStep, project, saveStatus, onUpdateProject }: LeftRailProps) {
   const reduceMotion = useReducedMotion()

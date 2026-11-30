@@ -1,7 +1,7 @@
-import { TextInput, TextArea } from '../ui/TextInput'
+﻿import { TextInput, TextArea } from '../ui/TextInput'
 import { Button } from '../ui/Button'
 import { Dialog } from '@base-ui/react/dialog'
-import { Copy, FilePlus, FolderOpen, Pencil, Trash, ArrowRight, Database, Gauge, Sparkle } from '@phosphor-icons/react'
+import { Copy, FilePlus, Pencil, Trash, ArrowRight, Database, Gauge, Sparkle, Check } from '@phosphor-icons/react'
 import { useRef, useState, type FormEvent } from 'react'
 import { runSlopLinter } from '../../core/linter/runSlopLinter'
 import type { ProjectSpec } from '../../types/spec.types'
@@ -16,68 +16,93 @@ interface Props {
   onDelete: (id: string) => void
 }
 
-const templates: { id: TemplateId; name: string; detail: string; idea: string }[] = [
-  { id: 'full-stack', name: 'Full-Stack SaaS', detail: 'Web app · auth · relational data', idea: 'A full-stack product with secure accounts, shared workspaces, and a clear core workflow.' },
-  { id: 'local-first', name: 'Local-First Web App', detail: 'Offline-ready · IndexedDB · sync', idea: 'A fast local-first app that works offline and synchronizes when a connection is available.' },
-  { id: 'ai-agent-api', name: 'AI Agent + API Backend', detail: 'Agent runtime · API · jobs', idea: 'An AI agent product with a typed API, background work, and an operator console.' },
-  { id: 'pulseboard', name: 'PulseBoard Sample', detail: 'Complete example · 3 entities · 2 APIs', idea: 'A shared studio for turning team activity into clear, actionable metrics.' },
+const templates: { id: TemplateId; name: string; detail: string; idea?: string }[] = [
+  { id: 'full-stack', name: 'Full-stack product', detail: 'Accounts, API, relational data' },
+  { id: 'local-first', name: 'Local-first app', detail: 'Offline workflow with sync' },
+  { id: 'pulseboard', name: 'PulseBoard sample', detail: 'A complete plan to explore', idea: 'A shared studio for turning team activity into clear, actionable metrics.' },
 ]
 
 export function ProjectStart({ projects, onCreate, onOpen, onRename, onDuplicate, onDelete }: Props) {
   const [name, setName] = useState('')
   const [idea, setIdea] = useState('')
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateId | null>(null)
   const [formError, setFormError] = useState('')
   const [dialogProject, setDialogProject] = useState<{ kind: 'rename' | 'delete'; project: ProjectSpec } | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const dialogInput = useRef<HTMLInputElement>(null)
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!name.trim() || !idea.trim()) { setFormError('Add a plan name and a one-sentence idea to continue.'); return }
+
+  const startBlueprint = () => {
+    if (!name.trim() || !idea.trim()) { setFormError('Add a plan name and a short description to continue.'); return }
     setFormError('')
-    onCreate(name, idea, 'blank')
+    onCreate(name, idea, selectedTemplate ?? 'blank')
   }
-  const startTemplate = (template: (typeof templates)[number]) => onCreate(template.name, template.idea, template.id)
+  const submit = (event: FormEvent) => { event.preventDefault(); startBlueprint() }
+  const selectTemplate = (template: (typeof templates)[number]) => {
+    setSelectedTemplate((current) => current === template.id ? null : template.id)
+    if (template.idea) setIdea((current) => current || template.idea || '')
+  }
   const closeDialog = () => setDialogProject(null)
 
-  return <main className="project-start">
-    <section className="project-create">
-      <span className="micro-label">LOCAL BLUEPRINT WORKSPACE</span>
-      <h1>Plan the system before the first prompt.</h1>
-      <p>Turn an early idea into a structured build brief. Start from a blank blueprint or load a scaffold, then shape the architecture and export the context for your coding agent.</p>
-      <form noValidate onSubmit={submit} className="blueprint-form">
-        <label>Plan name<TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Field Notes" /></label>
-        <label>What are you building?<TextArea rows={2} value={idea} onChange={(event) => setIdea(event.target.value)} placeholder="Product, audience, and the problem it solves" /></label>
-        {formError && <p className="form-error" role="alert">{formError}</p>}
-        <Button type="submit" className="export-button"><FilePlus size={15} /> Create blank blueprint</Button>
-      </form>
-      <div className="template-section">
-        <div className="template-heading"><span className="micro-label">START WITH A SCAFFOLD</span><span>Editable after launch</span></div>
-        <div className="template-grid">{templates.map((template) => <Button type="button" className="template-card" key={template.id} onClick={() => startTemplate(template)}>
-          <span className="template-card-icon">{template.id === 'pulseboard' ? <Sparkle size={15} /> : template.id === 'local-first' ? <Database size={15} /> : <FilePlus size={15} />}</span>
-          <span className="template-card-copy"><strong>{template.name}</strong><small>{template.detail}</small></span><ArrowRight size={14} className="template-card-arrow" />
-        </Button>)}</div>
-      </div>
-    </section>
-
-    <section className="project-library">
-      <div className="library-heading"><div><span className="micro-label">LOCAL PROJECTS</span><h2>Your blueprints</h2></div><span className="library-count">{String(projects.length).padStart(2, '0')}</span></div>
-      {projects.length === 0 ? <div className="library-empty"><FolderOpen size={20} /><strong>No saved blueprints</strong><span>New plans are saved in this browser as you work.</span></div> : <div className="project-list">{projects.map((project) => {
-        const score = runSlopLinter(project).alignmentScore
-        return <article className="project-row" key={project.id}>
-          <button type="button" className="project-open" onClick={() => onOpen(project.id)} title={project.name}>
-            <span className="project-row-main"><strong>{project.name || 'Untitled plan'}</strong><span className="project-score"><Gauge size={12} /> {score}/100</span></span>
-            <span className="project-row-pitch">{project.scope.elevatorPitch || project.description || 'Add a product brief to get started.'}</span>
-            <span className="project-row-meta"><span><Database size={12} /> {project.data.entities.length} entities</span><span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span></span>
-          </button>
-          <div className="project-actions">
-            <Button aria-label={`Rename ${project.name}`} title="Rename" onClick={() => { setRenameValue(project.name); setDialogProject({ kind: 'rename', project }) }}><Pencil size={13} /></Button>
-            <Button aria-label={`Duplicate ${project.name}`} title="Duplicate" onClick={() => onDuplicate(project.id)}><Copy size={13} /></Button>
-            <Button aria-label={`Delete ${project.name}`} title="Delete" onClick={() => setDialogProject({ kind: 'delete', project })}><Trash size={13} /></Button>
+  return <>
+    <main className="project-start guided-start">
+      <nav className="guided-progress guided-start-progress" aria-label="Blueprint setup">
+        {['Product', 'Stack', 'Data & API', 'Design & handoff'].map((label, index) => <div key={label} className={`guided-progress-step${index === 0 ? ' is-current' : ''}`} aria-current={index === 0 ? 'step' : undefined}>
+          <span className="guided-progress-number">{String(index + 1).padStart(2, '0')}</span><span className="guided-progress-copy"><strong>{label}</strong></span>
+        </div>)}
+      </nav>
+      <div className="guided-start-grid">
+        <section className="project-create guided-create">
+          <span className="guided-kicker">BLUEPRINT SETUP · STEP 1 OF 4</span>
+          <h1>Start with the product</h1>
+          <p>A clear first sentence gives your agent the right frame for every decision that follows.</p>
+          <form noValidate onSubmit={submit} className="blueprint-form">
+            <label>What are you building?<span>Name the product and the person it helps. You can refine the brief at any time.</span><TextInput value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Field Notes" /></label>
+            <label>Describe the outcome<TextArea rows={3} value={idea} onChange={(event) => setIdea(event.target.value)} placeholder="What should become easier for the people who use it?" /></label>
+            {formError && <p className="form-error" role="alert">{formError}</p>}
+          </form>
+          <div className="template-section">
+            <div className="template-heading"><strong>Start from a blueprint</strong><span>Optional · editable later</span></div>
+            <div className="template-grid">{templates.map((template) => <Button type="button" aria-pressed={selectedTemplate === template.id} className={`template-card${selectedTemplate === template.id ? ' is-selected' : ''}`} key={template.id} onClick={() => selectTemplate(template)}>
+              <span className="template-card-icon">{template.id === 'pulseboard' ? <Sparkle size={15} /> : template.id === 'local-first' ? <Database size={15} /> : <FilePlus size={15} />}</span>
+              <span className="template-card-copy"><strong>{template.name}</strong><small>{template.detail}</small></span>{selectedTemplate === template.id ? <Check size={14} className="template-card-arrow" /> : <ArrowRight size={14} className="template-card-arrow" />}
+            </Button>)}</div>
           </div>
-        </article>
-      })}</div>}
-    </section>
+        </section>
 
+        <aside className="guided-aside">
+          <section className="guided-map" aria-labelledby="guided-map-title">
+            <h2 id="guided-map-title">Your blueprint map</h2>
+            <p>Four short passes, one usable handoff.</p>
+            <ol>{[
+              ['Product & users', 'Define the opening of your agent brief.'],
+              ['Stack & environment', 'Choose tools and credentials.'],
+              ['Data & behavior', 'Map tables, access, and APIs.'],
+              ['Design & handoff', 'Set the UI direction, then copy your prompt.'],
+            ].map(([title, detail], index) => <li key={title} className={index === 0 ? 'is-current' : ''}><span className="guided-map-marker">{index === 0 ? <Check size={12} /> : index + 1}</span><span><strong>{title}</strong><small>{detail}</small></span></li>)}</ol>
+            <div className="guided-map-output"><span>WHAT YOU'LL GET</span><ul><li>A structured product spec</li><li>A live schema and API map</li><li>A ready-to-paste agent brief</li></ul></div>
+          </section>
+          {projects.length > 0 && <details className="project-library guided-library">
+            <summary><span>Your saved blueprints</span><span className="library-count">{String(projects.length).padStart(2, '0')}</span></summary>
+            <div className="project-list">{projects.map((project) => {
+              const score = runSlopLinter(project).alignmentScore
+              return <article className="project-row" key={project.id}>
+                <button type="button" className="project-open" onClick={() => onOpen(project.id)} title={project.name}>
+                  <span className="project-row-main"><strong>{project.name || 'Untitled plan'}</strong><span className="project-score"><Gauge size={12} /> {score}/100</span></span>
+                  <span className="project-row-pitch">{project.scope.elevatorPitch || project.description || 'Add a product brief to get started.'}</span>
+                  <span className="project-row-meta"><span><Database size={12} /> {project.data.entities.length} entities</span><span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span></span>
+                </button>
+                <div className="project-actions">
+                  <Button aria-label={`Rename ${project.name}`} title="Rename" onClick={() => { setRenameValue(project.name); setDialogProject({ kind: 'rename', project }) }}><Pencil size={13} /></Button>
+                  <Button aria-label={`Duplicate ${project.name}`} title="Duplicate" onClick={() => onDuplicate(project.id)}><Copy size={13} /></Button>
+                  <Button aria-label={`Delete ${project.name}`} title="Delete" onClick={() => setDialogProject({ kind: 'delete', project })}><Trash size={13} /></Button>
+                </div>
+              </article>
+            })}</div>
+          </details>}
+        </aside>
+      </div>
+      <footer className="guided-start-footer"><span>No technical decisions needed yet.</span><Button type="button" className="guided-continue" onClick={startBlueprint}>Continue <ArrowRight size={15} /></Button></footer>
+    </main>
     <Dialog.Root open={dialogProject !== null} onOpenChange={(open) => { if (!open) closeDialog() }}>
       <Dialog.Portal><Dialog.Backdrop className="project-dialog-backdrop" /><Dialog.Popup className="project-dialog" initialFocus={dialogProject?.kind === 'rename' ? dialogInput : undefined}>
         <span className="micro-label">BLUEPRINT LIBRARY</span><Dialog.Title className="project-dialog-title">{dialogProject?.kind === 'rename' ? 'Rename blueprint' : 'Delete blueprint?'}</Dialog.Title>
@@ -87,5 +112,5 @@ export function ProjectStart({ projects, onCreate, onOpen, onRename, onDuplicate
         </form> : dialogProject && <><Dialog.Description className="project-dialog-description">{dialogProject.project.name} will be removed from local plans in this browser.</Dialog.Description><div className="project-dialog-actions"><Button className="flow-action" onClick={closeDialog}>Keep plan</Button><Button className="export-button danger-action" onClick={() => { onDelete(dialogProject.project.id); closeDialog() }}>Delete plan</Button></div></>}
       </Dialog.Popup></Dialog.Portal>
     </Dialog.Root>
-  </main>
+  </>
 }
