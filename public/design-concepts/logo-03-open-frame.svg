@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="260" viewBox="0 0 640 260" role="img" aria-labelledby="title desc">
+  <title id="title">Plumb logo concept 3: Open frame</title><desc id="desc">An open architectural frame centered on a measured vertical axis and pointed foundation.</desc>
+  <rect width="640" height="260" fill="#ffffff"/>
+  <g fill="none" stroke="#263832" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M86 75V56h132v19M86 183v19h132v-19"/>
+    <path d="M86 75h37M181 75h37M86 183h37M181 183h37" stroke="#176b52"/>
+    <path d="M152 69v79" stroke="#263832"/>
+    <path d="M152 159v23" stroke="#176b52" stroke-width="5"/>
+  </g>
+  <circle cx="152" cy="69" r="7" fill="#176b52"/>
+  <path d="m135 182 17 29 17-29" fill="#176b52"/>
+  <circle cx="152" cy="69" r="2.5" fill="#fff"/>
+  <text x="278" y="163" fill="#182522" font-family="IBM Plex Sans, Inter, Arial, sans-serif" font-size="76" font-weight="600" letter-spacing="-4">plumb</text>
+  <path d="M282 185h234" stroke="#dce4df" stroke-width="2"/>
+  <text x="282" y="211" fill="#68766f" font-family="IBM Plex Sans, Inter, Arial, sans-serif" font-size="14" letter-spacing="1.4">FROM FIRST IDEA TO BUILDABLE BRIEF</text>
+</svg>
