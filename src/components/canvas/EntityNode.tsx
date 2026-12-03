@@ -15,7 +15,7 @@ export type EntityNodeType = Node<EntityNodeData, 'entity'>
 export function EntityNode({ data, selected }: NodeProps<EntityNodeType>) {
   return <div className={`erd-node${selected ? ' is-selected' : ''}`}>
     <div className="erd-node-top" />
-    <header className="erd-node-head"><span className="erd-node-name">{data.label}</span><button type="button" className="erd-add-field" onClick={(event) => { event.stopPropagation(); data.onAddField?.() }} aria-label={`Add field to ${data.label}`} title="Add field"><Plus size={13} /></button></header>
+    <header className="erd-node-head"><span className="erd-node-name">{data.label}</span><button type="button" className="erd-add-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] hover:border-[var(--border-hover)] active:translate-y-px motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-55" onClick={(event) => { event.stopPropagation(); data.onAddField?.() }} aria-label={`Add field to ${data.label}`} title="Add field"><Plus size={13} /></button></header>
     <div className="erd-node-fields">
       {data.fields.map((field) => <div className="erd-node-field" key={field.id}>
         <Handle id={`${field.id}-target`} type="target" position={Position.Left} className="erd-handle" />

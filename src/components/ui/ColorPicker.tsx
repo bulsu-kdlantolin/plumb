@@ -18,7 +18,7 @@ export function ColorPicker({ value, label, onChange }: Props) {
       <Popover.Positioner sideOffset={4}>
         <Popover.Popup className="color-picker-menu" aria-label={`${label} color options`}>
           <span className="sr-only">Choose a preset color for {label}</span>
-          {swatches.map((color) => <Button key={color} type="button" className="color-picker-option" aria-label={color} aria-pressed={value.toUpperCase() === color} title={color} style={{ backgroundColor: color }} onClick={() => onChange(color)}>{value.toUpperCase() === color && <Check size={12} color={checkColorOnSwatch(color)} />}</Button>)}
+          {swatches.map((color) => <Button key={color} type="button" className="color-picker-option focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-panel)] hover:border-[var(--border-hover)] active:translate-y-px motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-55" aria-label={color} aria-pressed={value.toUpperCase() === color} title={color} style={{ backgroundColor: color }} onClick={() => onChange(color)}>{value.toUpperCase() === color && <Check size={12} color={checkColorOnSwatch(color)} />}</Button>)}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>

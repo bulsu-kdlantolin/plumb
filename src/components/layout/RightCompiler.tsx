@@ -67,7 +67,7 @@ export function RightCompiler({ project, files, diagnostics, activeFile, theme, 
             ? plain.startsWith('#') ? 'markdown-heading' : plain.startsWith('**') ? 'markdown-key' : ''
             : /^(CREATE|ALTER|DROP|POLICY|INDEX|REFERENCES|ON DELETE)\b/i.test(plain) ? 'sql-key' : ''
           const decoratedLine = lineClass === 'markdown-heading'
-            ? lineMarkup.replace(/>(#+)(<\/span>)/, '><span class="markdown-marker">$1</span>$2')
+            ? lineMarkup.replace(/>(#+)(<\/span>)/, '><span class="markdown-marker tabular-nums">$1</span>$2')
             : lineMarkup
           return lineClass ? decoratedLine.replace('<span class="line">', `<span class="line ${lineClass}">`) : lineMarkup
         })

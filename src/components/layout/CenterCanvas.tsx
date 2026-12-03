@@ -107,7 +107,7 @@ export function CenterCanvas({ project, expanded, activeStep, onSelectStep, onUp
   const reduceMotion = useReducedMotion()
   const tabRefs = useRef<Partial<Record<View, HTMLButtonElement | null>>>({})
   const flowInstance = useRef<ReactFlowInstance<CanvasNode, CanvasEdge> | null>(null)
-  const viewports = useRef<Partial<Record<View, { x: number; y: number; zoom: number }>>>({})
+  const [viewports, setViewports] = useState<Partial<Record<View, { x: number; y: number; zoom: number }>>>({})
   const addField = useCallback((entityId: string) => {
     const next = project.data.entities.map((entity) => entity.id === entityId ? { ...entity, fields: [...entity.fields, { id: crypto.randomUUID(), name: `new_field_${entity.fields.length + 1}`, type: 'text', isPrimary: false, isNullable: true }] } : entity)
     onUpdateProject({ ...project, data: { ...project.data, entities: next } })
@@ -119,12 +119,16 @@ export function CenterCanvas({ project, expanded, activeStep, onSelectStep, onUp
   const nodes = view === 'erd' ? expanded ? expandedErdNodes : baseErdNodes : topology.nodes
   const edges = view === 'erd' ? baseErdEdges : topology.edges
   const selectedEntity = project.data.entities.find((entity) => entity.id === selectedEntityId) ?? project.data.entities[0] ?? null
-  const flowNodes = (localNodes?.view === view ? localNodes.nodes : nodes).map((node) => ({ ...node, selected: view === 'erd' && node.id === selectedEntity?.id, data: nodes.find((latest) => latest.id === node.id)?.data ?? node.data })) as CanvasNode[]
+  const currentNodes = localNodes?.view === view ? localNodes.nodes : nodes
+  const latestNodeData = useMemo(() => new Map(nodes.map((node) => [node.id, node.data])), [nodes])
+  const flowNodes = currentNodes.map((node) => ({ ...node, selected: view === 'erd' && node.id === selectedEntity?.id, data: latestNodeData.get(node.id) ?? node.data })) as CanvasNode[]
   const flowEdges = localEdges?.view === view ? localEdges.edges : edges
   const selectedEntityRef = useRef(selectedEntity)
   const expandedNodesRef = useRef(expandedErdNodes)
-  selectedEntityRef.current = selectedEntity
-  expandedNodesRef.current = expandedErdNodes
+  useEffect(() => {
+    selectedEntityRef.current = selectedEntity
+    expandedNodesRef.current = expandedErdNodes
+  }, [expandedErdNodes, selectedEntity])
   const relationships = selectedEntity ? project.data.entities.flatMap((entity) => entity.fields.flatMap((field) => {
     if (entity.id === selectedEntity.id && field.references) return [{ label: `${field.name} → ${field.references.entity}.${field.references.field}`, detail: `ON DELETE ${(field.onDelete ?? 'restrict').toUpperCase()}` }]
     if (field.references?.entity === selectedEntity.name) return [{ label: `${entity.name}.${field.name}`, detail: `ON DELETE ${(field.onDelete ?? 'restrict').toUpperCase()}` }]
@@ -212,10 +216,10 @@ export function CenterCanvas({ project, expanded, activeStep, onSelectStep, onUp
     nodesDraggable
     nodesConnectable={view === 'erd'}
     elementsSelectable
-    fitView={viewports.current[view] === undefined}
+    fitView={viewports[view] === undefined}
     fitViewOptions={{ padding: expanded ? 0.14 : 0.08, maxZoom: expanded ? 0.84 : undefined }}
-    defaultViewport={viewports.current[view]}
-    onMoveEnd={(_, viewport) => { viewports.current[view] = viewport }}
+    defaultViewport={viewports[view]}
+    onMoveEnd={(_, viewport) => setViewports((current) => ({ ...current, [view]: viewport }))}
     minZoom={0.25}
     maxZoom={2}
     onInit={(instance) => { flowInstance.current = instance }}

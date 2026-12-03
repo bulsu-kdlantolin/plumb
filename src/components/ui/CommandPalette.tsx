@@ -32,10 +32,10 @@ export function CommandPalette({ open, onOpenChange, onStep, onCanvas, onOutput,
           <Command.List>
             <Command.Empty>No matching command.</Command.Empty>
             <Command.Group heading="Planning phases">
-              {item('Product definition', '01', <span className="command-index">01</span>, () => onStep(0))}
-              {item('Technology choices', '02', <span className="command-index">02</span>, () => onStep(1))}
-              {item('System architecture', '03', <span className="command-index">03</span>, () => onStep(2))}
-              {item('Experience & delivery', '04', <span className="command-index">04</span>, () => onStep(3))}
+              {item('Product definition', '01', <span className="command-index tabular-nums">01</span>, () => onStep(0))}
+              {item('Technology choices', '02', <span className="command-index tabular-nums">02</span>, () => onStep(1))}
+              {item('System architecture', '03', <span className="command-index tabular-nums">03</span>, () => onStep(2))}
+              {item('Experience & delivery', '04', <span className="command-index tabular-nums">04</span>, () => onStep(3))}
             </Command.Group>
             <Command.Group heading="Canvas views">
               {item('ERD schema', 'VIEW', <Rows size={15} />, () => onCanvas('erd'))}

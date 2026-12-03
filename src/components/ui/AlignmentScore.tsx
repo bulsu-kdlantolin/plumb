@@ -16,7 +16,7 @@ export function AlignmentScore({ score, onClick }: { score: number | null; onCli
     return () => controls.stop()
   }, [reducedMotion, score, value])
 
-  return <Button type="button" className="alignment-pill" aria-label={`Open linter. Alignment score ${score === null ? 'not available' : `${score} out of 100`}`} onClick={onClick} disabled={!onClick}>
+  return <Button type="button" className="alignment-pill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-panel)] hover:border-[var(--border-hover)] active:translate-y-px motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-55" aria-label={`Open linter. Alignment score ${score === null ? 'not available' : `${score} out of 100`}`} onClick={onClick} disabled={!onClick}>
     <span>ALIGNMENT:</span>
     <strong><motion.span aria-hidden="true">{score === null ? '—' : rounded}</motion.span><span aria-hidden="true">/100</span></strong>
   </Button>

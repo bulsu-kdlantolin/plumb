@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test:e2e": "node .codex/test-workbench.cjs",
+    "test:full": "npm run build && npm run lint && npm run test:e2e",
     "preview": "vite preview"
   },
   "dependencies": {

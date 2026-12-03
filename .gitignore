@@ -28,7 +28,8 @@ dist-ssr
 .impeccable/
 DESIGN.md
 AGENTS.md
-.codex/
+.codex/*
+!.codex/test-workbench.cjs
 .github
 .vscode/
 .zed
