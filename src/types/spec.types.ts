@@ -107,6 +107,16 @@ export interface ProjectResourceSpec {
   notes: string
 }
 
+export type TopologyNodeKind = 'client' | 'api' | 'database' | 'auth' | 'webhook' | 'worker' | 'external'
+export interface TopologyNodeSpec {
+  id: string
+  name: string
+  kind: TopologyNodeKind
+  detail: string
+  position: { x: number; y: number }
+}
+export interface TopologyConnectionSpec { id: string; source: string; target: string; label?: string }
+
 export interface ProjectSpec {
   id: string
   name: string
@@ -152,6 +162,7 @@ export interface ProjectSpec {
   securityRules: SecurityRuleSpec[]
   buildPlaybook: BuildStepSpec[]
   resources: ProjectResourceSpec[]
+  topology?: { nodes: TopologyNodeSpec[]; connections: TopologyConnectionSpec[] }
 }
 
 export interface LinterDiagnostic {

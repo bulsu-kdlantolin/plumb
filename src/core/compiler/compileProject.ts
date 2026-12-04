@@ -6,7 +6,7 @@ import { compileDesignMd } from './compileDesignMd'
 import { compilePlaybook } from './compilePlaybook'
 import { compileSchemaSql } from './compileSchemaSql'
 
-export type CompiledFileName = 'AGENTS.md' | '.cursorrules' | 'CLAUDE.md' | 'ARCHITECTURE.md' | 'DESIGN.md' | 'SCHEMA.sql' | 'API_SPEC.md' | 'PROMPT_PLAYBOOK.md' | 'AI_HANDOFF.md' | 'RESOURCE_LINKS.md' | '.env.example' | 'package.json' | 'requirements.txt'
+export type CompiledFileName = 'AGENTS.md' | '.cursorrules' | 'CLAUDE.md' | 'ARCHITECTURE.md' | 'DESIGN.md' | 'SCHEMA.sql' | 'API_SPEC.md' | 'PROMPT_PLAYBOOK.md' | 'MASTER_PROMPT.md' | 'AI_HANDOFF.md' | 'RESOURCE_LINKS.md' | '.env.example' | 'package.json' | 'requirements.txt'
 export type CompiledFiles = Record<CompiledFileName, string>
 
 const pythonNames = new Set(['fastapi', 'sqlalchemy', 'psycopg', 'psycopg2', 'pytest', 'ruff', 'uvicorn', 'pydantic', 'django', 'flask'])
@@ -44,6 +44,7 @@ export function compileProject(project: ProjectSpec): CompiledFiles {
     'SCHEMA.sql': compileSchemaSql(project),
     'API_SPEC.md': compileApiSpec(project),
     'PROMPT_PLAYBOOK.md': compilePlaybook(project),
+    'MASTER_PROMPT.md': handoff,
     'AI_HANDOFF.md': handoff,
     'RESOURCE_LINKS.md': resourceLinks,
     '.env.example': compileEnvExample(project),

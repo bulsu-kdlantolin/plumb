@@ -2,7 +2,7 @@ interface PlumbLogoProps {
   size?: number
 }
 
-/** The Folded Plan mark: an open brief with a clear route to its handoff point. */
+/** A framed plumb bob aligned to a horizontal datum. */
 export function PlumbLogo({ size = 26 }: PlumbLogoProps) {
   return (
     <svg
@@ -13,9 +13,8 @@ export function PlumbLogo({ size = 26 }: PlumbLogoProps) {
       viewBox="0 0 28 28"
       fill="none"
     >
-      <rect width="28" height="28" rx="7" fill="var(--accent-primary)" />
-      <path d="M7.5 5h8.1l4.9 4.9v13.6H7.5z" fill="none" stroke="var(--text-on-accent)" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M15.6 5v4.9h4.9M10 12.2h6.8M10 15.2h5M10 18.2h3.4M16.8 16.8v4m-1.4-1.4 1.4 1.4 1.4-1.4" fill="none" stroke="var(--text-on-accent)" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="1" y="1" width="26" height="26" rx="6" fill="var(--bg-elevated)" stroke="var(--border-strong)" />
+      <path d="M5 8h18M9 8v4m10-4v4m-7-2h4m-2 0v7l-2 4 2 2 2-2-2-4" fill="none" stroke="var(--accent-primary)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

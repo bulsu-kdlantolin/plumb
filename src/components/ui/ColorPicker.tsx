@@ -2,13 +2,13 @@ import { Button } from './Button'
 import { Popover } from '@base-ui/react/popover'
 import { Check, CaretDown } from '@phosphor-icons/react'
 
-const swatches = ['#0D1114', '#1A2227', '#EEF4F2', '#FFFFFF', '#22C55E', '#15803D', '#16A34A', '#5B9DB4', '#316F88', '#32B978', '#218653', '#F0B44D', '#A9640D', '#F07070', '#C83E45']
+const swatches = ['#09090B', '#111114', '#18181C', '#202025', '#FAFAFA', '#FFFFFF', '#38BDF8', '#0284C7', '#0EA5E9', '#10B981', '#059669', '#F59E0B', '#B45309', '#F87171', '#DC2626']
 
 function checkColorOnSwatch(color: string) {
   const channels = [0, 2, 4].map((start) => parseInt(color.slice(start + 1, start + 3), 16) / 255)
   const [red, green, blue] = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
   const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  return luminance > 0.42 ? '#07130C' : '#FFFFFF'
+  return luminance > 0.42 ? '#09090B' : '#FFFFFF'
 }
 interface Props { value: string; label: string; onChange: (value: string) => void }
 export function ColorPicker({ value, label, onChange }: Props) {

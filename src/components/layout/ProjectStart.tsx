@@ -19,6 +19,7 @@ interface Props {
 const templates: { id: TemplateId; name: string; detail: string; idea?: string }[] = [
   { id: 'full-stack', name: 'Full-stack product', detail: 'Accounts, API, relational data' },
   { id: 'local-first', name: 'Local-first app', detail: 'Offline workflow with sync' },
+  { id: 'ai-agent-api', name: 'AI agent + API', detail: 'Agent service and operator console' },
   { id: 'pulseboard', name: 'PulseBoard sample', detail: 'A complete plan to explore', idea: 'A shared studio for turning team activity into clear, actionable metrics.' },
 ]
 

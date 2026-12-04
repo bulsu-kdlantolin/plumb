@@ -5,7 +5,7 @@ import type { CompiledFileName } from '../core/compiler/compileProject'
 
 export const PULSEBOARD_EXAMPLE: ProjectSpec = {
   id: 'pulseboard',
-  name: 'PulseBoard - Team Metrics Studio',
+  name: 'PulseBoard — Team Metrics Studio',
   description: 'A shared studio for turning team activity into clear, actionable metrics.',
   updatedAt: '2026-11-22T09:30:00.000Z',
   scope: {
@@ -20,6 +20,7 @@ export const PULSEBOARD_EXAMPLE: ProjectSpec = {
       { path: '/login', authRequired: false, states: ['loading', 'error'] },
       { path: '/app', authRequired: true, redirectTo: '/login', states: ['loading', 'empty', 'error', 'overflow'] },
       { path: '/settings/team', authRequired: true, redirectTo: '/login', states: ['loading', 'error'] },
+      { path: '/reports/weekly', authRequired: true, redirectTo: '/login', states: ['loading', 'empty', 'error'] },
     ],
     nonGoals: ['No employee surveillance or individual productivity scoring.', 'No public social feed or gamified leaderboards.', "No replacement for the team's source-of-truth issue tracker."],
   },
@@ -89,14 +90,15 @@ export const PULSEBOARD_EXAMPLE: ProjectSpec = {
     endpoints: [
       { id: 'get-pulse', method: 'GET', path: '/api/v1/workspaces/:workspaceId/pulse', authRole: 'member', requestShape: 'Query: from, to, groupBy?', responseShape: 'PulseSummary { totals, series, generatedAt }' },
       { id: 'post-event', method: 'POST', path: '/api/v1/workspaces/:workspaceId/events', authRole: 'member', requestShape: 'CreateEvent { eventType, payload }', responseShape: 'Event { id, eventType, createdAt }' },
+      { id: 'get-workspaces', method: 'GET', path: '/api/v1/workspaces', authRole: 'member', requestShape: 'Query: cursor?, limit?', responseShape: 'WorkspacePage { items, nextCursor }' },
     ],
     webhooks: [{ provider: 'GitHub', event: 'pull_request.closed', path: '/api/v1/webhooks/github' }],
     backgroundJobs: [{ name: 'weekly-pulse-digest', schedule: '0 9 * * MON', purpose: 'Prepare and send each workspace weekly pulse summary.' }],
   },
   designTokens: {
     presetId: 'carbon-drafting-slate', themePolarity: 'dark',
-    colors: { canvas: '#0D1114', panel: '#13191D', surface: '#1A2227', elevated: '#242E34', primary: '#EEF4F2', secondary: '#BCC9C8', accent: '#22C55E', blueprint: '#5B9DB4' },
-    typography: { heading: 'JetBrains Mono', body: 'IBM Plex Sans', mono: 'JetBrains Mono', scale: ['10px', '12px', '14px', '18px', '28px'] },
+    colors: { canvas: '#09090B', panel: '#111114', surface: '#18181C', elevated: '#202025', primary: '#FAFAFA', secondary: '#D4D4D8', accent: '#38BDF8', blueprint: '#0EA5E9' },
+    typography: { heading: 'Space Grotesk', body: 'IBM Plex Sans', mono: 'JetBrains Mono', scale: ['11px', '12px', '14px', '18px', '28px'] },
     geometry: { borderRadius: [4, 8], borderWidth: 1, gridSize: 16 },
     bannedPatterns: ['purple gradients', 'ambient blur blobs', 'floating shadow cards', 'spring animations'],
   },
@@ -113,6 +115,21 @@ export const PULSEBOARD_EXAMPLE: ProjectSpec = {
     { id: 'step-ui', order: 3, title: 'Build the weekly pulse workbench', instructions: 'Render loading, empty, error, and overflow states with accessible keyboard navigation.', dependsOn: ['step-api'] },
   ],
   resources: [],
+  topology: {
+    nodes: [
+      { id: 'client', name: 'PulseBoard Web', kind: 'client', detail: 'React 19 dashboard', position: { x: 60, y: 120 } },
+      { id: 'api', name: 'Pulse API', kind: 'api', detail: 'Supabase Edge Functions', position: { x: 360, y: 120 } },
+      { id: 'database', name: 'PostgreSQL', kind: 'database', detail: 'Workspace-scoped data', position: { x: 660, y: 120 } },
+      { id: 'auth', name: 'Supabase Auth', kind: 'auth', detail: 'Email magic link', position: { x: 360, y: 330 } },
+      { id: 'github', name: 'GitHub Webhooks', kind: 'webhook', detail: 'Pull request events', position: { x: 60, y: 330 } },
+    ],
+    connections: [
+      { id: 'client-api', source: 'client', target: 'api', label: 'HTTPS' },
+      { id: 'api-db', source: 'api', target: 'database', label: 'SQL' },
+      { id: 'client-auth', source: 'client', target: 'auth', label: 'Sign in' },
+      { id: 'github-api', source: 'github', target: 'api', label: 'Webhook' },
+    ],
+  },
 }
 
 interface SpecStore {
@@ -142,11 +159,20 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
   hydrated: false,
   saveStatus: 'loading',
   activeStep: 0,
-  compilerTab: 'ARCHITECTURE.md',
+  compilerTab: 'MASTER_PROMPT.md',
   hydrate: async () => {
     if (get().hydrated) return
     try {
       const all = await plumbDb.projects.toArray()
+      if (all.every((item) => item.kind === 'example')) {
+        const starter = structuredClone(PULSEBOARD_EXAMPLE)
+        starter.id = crypto.randomUUID()
+        starter.updatedAt = new Date().toISOString()
+        await plumbDb.projects.put({ id: starter.id, spec: starter, savedAt: starter.updatedAt, kind: 'project' })
+        await plumbDb.settings.put({ key: 'activeProjectId', value: starter.id })
+        set({ projects: [starter], project: starter, hydrated: true, saveStatus: 'saved' })
+        return
+      }
       let activeId = (await plumbDb.settings.get('activeProjectId'))?.value ?? null
       const active = all.find((item) => item.id === activeId && item.kind !== 'example')
       if (!active) activeId = null
@@ -167,7 +193,7 @@ export const useSpecStore = create<SpecStore>((set, get) => ({
       ...structuredClone(PULSEBOARD_EXAMPLE),
       scope: { elevatorPitch: '', targetUser: '', coreLoopSteps: [], roles: [], routes: [], nonGoals: [] },
       stack: { ...structuredClone(PULSEBOARD_EXAMPLE.stack), architecturePattern: '', frontend: '', backend: '', database: '', authStrategy: '', stateManagement: '', folderStructure: [], dependencies: { runtime: [], dev: [] }, envVars: [] },
-      data: { entities: [], storageBuckets: [] }, apis: { endpoints: [], webhooks: [], backgroundJobs: [] },
+      data: { entities: [], storageBuckets: [] }, apis: { endpoints: [], webhooks: [], backgroundJobs: [] }, topology: { nodes: [], connections: [] },
       designTokens: { presetId: '', themePolarity: 'dark' as const, colors: {}, typography: { heading: '', body: '', mono: '', scale: [] }, geometry: { borderRadius: [0, 2], borderWidth: 1, gridSize: 16 }, bannedPatterns: [] },
       uiStateMachines: [], securityRules: [], buildPlaybook: [], resources: [],
     }
